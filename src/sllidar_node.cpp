@@ -58,9 +58,24 @@ class SLlidarNode : public rclcpp::Node
     SLlidarNode()
     : Node("sllidar_node")
     {
+        // QoS parameters must be declared here because the publisher is created
+        // before init_param() is called in work_loop().
+        this->declare_parameter<int>("scan_qos_depth", 2);
+        this->declare_parameter<std::string>("scan_qos_reliability", "best_effort");
 
-      scan_pub = this->create_publisher<sensor_msgs::msg::LaserScan>("scan", rclcpp::QoS(rclcpp::KeepLast(2)).best_effort());
-      
+        int qos_depth;
+        std::string qos_reliability;
+        this->get_parameter_or<int>("scan_qos_depth", qos_depth, 2);
+        this->get_parameter_or<std::string>("scan_qos_reliability", qos_reliability, "best_effort");
+
+        auto qos = rclcpp::QoS(rclcpp::KeepLast(qos_depth));
+        if (qos_reliability == "best_effort") {
+            qos.best_effort();
+        } else {
+            qos.reliable();
+        }
+
+        scan_pub = this->create_publisher<sensor_msgs::msg::LaserScan>("scan", qos);
     }
 
   private:    
